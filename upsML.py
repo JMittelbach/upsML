@@ -1,7 +1,7 @@
 #!/bin/env python3
 
 ################################################################################
-# upsAI - A Classifier for Plasmodium falciparum var Gene Upstream Groups
+# upsML - A Classifier for Plasmodium falciparum var Gene Upstream Groups
 # Copyright 2025 by Elcid Aaron Pangilinan.
 # All Rights Reserved
 ################################################################################
@@ -116,7 +116,7 @@ if __name__ == "__main__":
     UPS_AI_VERSION = "1.0.0"
 
     parser = argparse.ArgumentParser(
-        description="upsAI - Classifier for Plasmodium falciparum var Gene Upstream Groups"
+        description="upsML - Classifier for Plasmodium falciparum var Gene Upstream Groups"
     )
 
     # Arguments
@@ -149,7 +149,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--version", "-v", 
         action="version",
-        version=f"upsAI version {UPS_AI_VERSION}"
+        version=f"upsML version {UPS_AI_VERSION}"
     )
 
     # Parse the arguments
