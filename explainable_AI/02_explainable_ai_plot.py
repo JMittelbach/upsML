@@ -114,7 +114,7 @@ def compute_tetrapeptide_weight_profile(sequence, weight_dict, max_length=None):
 
 # --------------------------- REGIONAL WEIGHT PLOTTING ---------------------------
 
-def plot_avg_with_auc(
+def plot_avg_with_CPW(
     seqs_dict,
     weight_dict,
     out_path,
@@ -122,13 +122,13 @@ def plot_avg_with_auc(
     fixed_length=500,
     y_min=None,
     y_max=None,
-    subregion_auc=(180, 300),
-    legend_labels=("Avg Importance", "Full AUC", "Subregion AUC"),
+    subregion_CPW=(180, 300),
+    legend_labels=("Avg Importance", "Full CPW", "Subregion CPW"),
     category_labels=("↑ C", "↓ non-C"),
 ):
     """
     Computes and visualizes the average tetrapeptide-based decision signal across
-    a set of sequences, including cumulative AUC traces for the entire sequence 
+    a set of sequences, including CPW (culmulative positional weight) traces for the entire sequence 
     and for a user-specified subregion.
     
     Parameters:
@@ -138,7 +138,7 @@ def plot_avg_with_auc(
     - title: Plot title
     - fixed_length: Length to which profiles are padded/truncated
     - y_min, y_max: Optional y-axis limits
-    - subregion_auc: (start, end) positions for secondary AUC trace
+    - subregion_CPW: (start, end) positions for secondary CPW trace
     - legend_labels: Names for plotted curves
     - category_labels: Labels for positive/negative model direction
     """
@@ -164,12 +164,12 @@ def plot_avg_with_auc(
         avg_profile /= max_val
         std_profile /= max_val
 
-    # Calculate cumulative AUC (full and subregion)
-    auc_full = np.cumsum(avg_profile)
+    # Calculate cumulative CPW (full and subregion)
+    CPW_full = np.cumsum(avg_profile)
 
-    sub_start, sub_end = subregion_auc
+    sub_start, sub_end = subregion_CPW
     subregion_values = avg_profile[sub_start:sub_end]
-    auc_sub = np.cumsum(subregion_values)
+    CPW_sub = np.cumsum(subregion_values)
     sub_x = np.arange(sub_start, sub_end)
 
     # --- Plotting ---
@@ -185,14 +185,14 @@ def plot_avg_with_auc(
         color='blue'
     )
 
-    # Full-sequence cumulative AUC
-    plt.plot(auc_full, label=legend_labels[1], color='red', linestyle='--')
+    # Full-sequence CPW
+    plt.plot(CPW_full, label=legend_labels[1], color='red', linestyle='--')
 
-    # Subregion AUC trace
-    plt.plot(sub_x, auc_sub, label=legend_labels[2], color='green', linestyle='--')
+    # Subregion CPW trace
+    plt.plot(sub_x, CPW_sub, label=legend_labels[2], color='green', linestyle='--')
 
     plt.axhline(0, color='black', linestyle=':')
-    plt.title(title or "Tetrapeptide-Derived Regional Importance with AUC Traces", fontsize=TITLE_FONT_SIZE)
+    plt.title(title or "Tetrapeptide-Derived Regional Importance with CPW Traces", fontsize=TITLE_FONT_SIZE)
     plt.xlabel("Amino Acid Position", fontsize=LABEL_FONT_SIZE)
     plt.ylabel("Model Influence", fontsize=LABEL_FONT_SIZE)
 
@@ -216,15 +216,15 @@ def plot_avg_with_auc(
 sequences = extract_sequences_from_fasta(fasta_file, target_sequence_ids)
 weights = load_tetrapeptide_weights(weights_txt)
 
-plot_avg_with_auc(
+plot_avg_with_CPW(
     seqs_dict=sequences,
     weight_dict=weights,
     out_path=output_figure,
-    title="PF3D7_0412700 (upsC) Weighted Regional Signal with Decision AUCs",
+    title="PF3D7_0412700 (upsC) Weighted Regional Signal with Decision CPWs",
     fixed_length=2000,
     y_min=-7.5,
     y_max=20,
-    subregion_auc=(183, 313),
-    legend_labels=("Regional SVM Linear Decision Weight", "Total Var AUC", "Tag AUC (183–313)"),
+    subregion_CPW=(183, 313),
+    legend_labels=("Regional SVM Linear Decision Weight", "Total Var CPW", "Tag CPW (183–313)"),
     category_labels=("↑ C", "↓ B")
 )
