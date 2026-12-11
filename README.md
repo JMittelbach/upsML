@@ -44,6 +44,7 @@ python upsML.py [OPTIONS]
 | `-m`, `--model-name`  | Prefix of the model file to use (e.g., `kmer_rf`)                   |
 | `-o`, `--output-dir`  | Directory to save prediction results (default: `./results`)         |
 | `-d`, `--model-dir`   | Directory containing trained models (default: `./models`)           |
+| `--sequence-type` | Input type: `auto` (default), `nucleotide`, or `protein` |
 | `--list-models`       | List all available models in the specified model directory and exit |
 | `-v`, `--version`     | Show the current version of upsML and exit                          |
 
@@ -59,6 +60,21 @@ tar -xvzf tag_abc_linear.tar.gz -C ./models/
 ```
 
 ---
+
+## Sequence types
+
+For coding DNA or RNA containing ambiguous bases such as `N`, use
+`--sequence-type nucleotide`. Translation starts at the first base and ends at
+the first stop codon. Supply an oriented coding sequence in the correct frame.
+
+Use `--sequence-type protein` for amino acid FASTA input. This also preserves
+proteins whose letters happen to overlap the nucleotide alphabet.
+
+The default `auto` mode translates sequences containing only A/C/G/T/U and treats
+sequences with letters outside the IUPAC nucleotide alphabet as proteins.
+Sequences containing ambiguous nucleotide symbols and no letters outside that
+alphabet require an explicit type, because their letters can represent either
+nucleotides or amino acids.
 
 ## Model Performance
 

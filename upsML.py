@@ -35,38 +35,43 @@ def load_query_sequences(query_fasta_path):
         sequences.append((record.id, str(record.seq)))
     return sequences
 
-def translate_sequence(sequence):
-    """Translates nucleotide to amino acid if needed, otherwise returns uppercase amino acid sequence."""
+def translate_sequence(sequence, sequence_type="auto"):
+    """Translate nucleotide input or preserve an explicitly supplied protein."""
     sequence = sequence.upper()
-
-    # Heuristically determine if this is likely a nucleotide sequence
-    nucleotide_bases = set("ACGTU")
-    non_nucleotide_bases = set(sequence) - nucleotide_bases
-
-    if len(non_nucleotide_bases) > 0:
-        # Probably an amino acid sequence
+    if sequence_type not in {"auto", "nucleotide", "protein"}:
+        raise ValueError(f"Unknown sequence type: {sequence_type}")
+    if sequence_type == "protein":
         return sequence
-    else:
-        # Probably a nucleotide sequence: attempt translation
-        print("Warning: Detected a nucleotide sequence. Translating to amino acids...")
-        try:
-            return str(Seq(sequence).translate(to_stop=True))
-        except Exception as e:
-            print(f"Error translating sequence: {e}")
-            sys.exit(1)
 
-def calculate_tetrapeptide_counts(sequence):
+    nucleotide_bases = set("ACGTURYSWKMBDHVN")
+    symbols = set(sequence)
+    if sequence_type == "auto":
+        if symbols - nucleotide_bases:
+            return sequence
+        if symbols - set("ACGTU"):
+            raise ValueError(
+                "Sequence contains ambiguous nucleotide symbols that are also "
+                "amino acid symbols. Specify --sequence-type nucleotide or "
+                "--sequence-type protein."
+            )
+        print("Warning: Detected a nucleotide sequence. Translating to amino acids...")
+    elif symbols - nucleotide_bases:
+        raise ValueError("Nucleotide input contains invalid IUPAC nucleotide symbols.")
+
+    return str(Seq(sequence).translate(to_stop=True))
+
+def calculate_tetrapeptide_counts(sequence, sequence_type="auto"):
     """Calculates the Tetrapeptide Composition (TC) for a sequence."""
-    sequence = translate_sequence(sequence)
+    sequence = translate_sequence(sequence, sequence_type)
     tetrapeptides = [sequence[i:i+4] for i in range(len(sequence) - 3)]
     tetrapeptide_count = Counter(tetrapeptides)
     tetrapeptide_vector = [tetrapeptide_count[tetrapeptide] for tetrapeptide in all_tetrapeptides]
     return tetrapeptide_vector
 
-def transform_to_features(sequences):
-    return np.array([calculate_tetrapeptide_counts(seq) for seq in sequences])
+def transform_to_features(sequences, sequence_type="auto"):
+    return np.array([calculate_tetrapeptide_counts(seq, sequence_type) for seq in sequences])
 
-def run_prediction_on_query(model_name, query_fasta_path):
+def run_prediction_on_query(model_name, query_fasta_path, sequence_type="auto"):
     """Detects model type and runs prediction using a trained model."""
     model_path = os.path.join(model_dir, f"{model_name}.joblib")
     if not os.path.exists(model_path):
@@ -87,7 +92,7 @@ def run_prediction_on_query(model_name, query_fasta_path):
     # Load query data
     query_sequences = load_query_sequences(query_fasta_path)
     sequence_ids, sequences = zip(*query_sequences)
-    X_query = transform_to_features(sequences)
+    X_query = transform_to_features(sequences, sequence_type)
 
     # Predict
     print(f"Running prediction using {'XGBoost' if is_xgboost else 'SVM'}...")
@@ -142,6 +147,12 @@ if __name__ == "__main__":
         help="Directory containing trained models (default: ./models)"
     )
     parser.add_argument(
+        "--sequence-type",
+        choices=("auto", "nucleotide", "protein"),
+        default="auto",
+        help="Input sequence type. Specify nucleotide for ambiguous bases such as N."
+    )
+    parser.add_argument(
         "--list-models",
         action="store_true",
         help="List available models in the specified model directory and exit"
@@ -189,4 +200,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
     # Run prediction
-    run_prediction_on_query(args.model_name, args.input_fasta)
+    try:
+        run_prediction_on_query(args.model_name, args.input_fasta, args.sequence_type)
+    except ValueError as error:
+        parser.error(str(error))
